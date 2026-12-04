@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+docs/reference/
+node_modules/
+dist/
+coverage/
+
+docs/**
+AGENTS.md
+CONTRIBUTING.md

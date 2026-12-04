@@ -1,0 +1,44 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ei
+          POSTGRES_PASSWORD: synthetic_ci_password
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd 'pg_isready -U ei'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://ei:synthetic_ci_password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client-17
+      - run: echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - run: pnpm test:integration
+      - run: python3 scripts/check_docs.py
+      - run: docker build --target api -t ei-api:test .
+      - run: docker build --target web -t ei-web:test .

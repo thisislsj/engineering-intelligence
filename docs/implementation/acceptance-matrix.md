@@ -1,6 +1,6 @@
 # MVP verification matrix
 
-All criteria are **not implemented / not verified** at initialization. This table maps the supplied AC-01–AC-20 to future evidence, not completion claims. Record commands, commit, environment and results when implemented. See [original acceptance text](mvp.md).
+M1 has partial implementation and local verification; see [M1 evidence](m1-evidence.md). No end-to-end MVP acceptance is claimed. This table maps the supplied AC-01–AC-20 to required evidence. Record commands, commit, environment and results when implemented. See [original acceptance text](mvp.md).
 
 | Criterion | Milestone | Required evidence |
 | --- | --- | --- |
