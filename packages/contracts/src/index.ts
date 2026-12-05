@@ -55,3 +55,12 @@ export const ProjectPatch = z
     status: ProjectInput.shape.status.removeDefault().optional(),
   })
   .strict();
+
+export const IntegrationInput = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    provider: z.enum(["synthetic", "csv"]),
+    projectId: Id,
+  })
+  .strict();
+export const IntegrationPatch = z.object({ enabled: z.boolean() }).strict();

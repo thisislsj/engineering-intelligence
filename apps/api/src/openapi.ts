@@ -4,7 +4,10 @@ import {
   ProjectInput,
   ProjectPatch,
   TeamInput,
+  IntegrationInput,
+  IntegrationPatch,
 } from "@ei/contracts";
+import { IngestionBatch } from "@ei/integration-sdk";
 const response = { description: "Successful response" };
 function operation(summary: string, schema?: z.ZodType) {
   return {
@@ -14,7 +17,11 @@ function operation(summary: string, schema?: z.ZodType) {
       ? {
           requestBody: {
             required: true,
-            content: { "application/json": { schema: z.toJSONSchema(schema) } },
+            content: {
+              "application/json": {
+                schema: z.toJSONSchema(schema, { io: "input" }),
+              },
+            },
           },
         }
       : {}),
@@ -25,6 +32,7 @@ function operation(summary: string, schema?: z.ZodType) {
       "401": { description: "Authentication required" },
       "403": { description: "Permission denied" },
       "404": { description: "Resource not found" },
+      "409": { description: "Conflicting checkpoint or delivery identity" },
     },
   };
 }
@@ -89,6 +97,35 @@ export const openapi = {
       parameters: [organizationParameter],
       get: operation("List teams as a manager"),
       post: operation("Create team", TeamInput),
+    },
+    "/v1/organizations/{org}/integrations": {
+      parameters: [organizationParameter],
+      get: operation("List integration capabilities, counts and freshness"),
+      post: operation(
+        "Create a synthetic or metadata import connection",
+        IntegrationInput,
+      ),
+    },
+    "/v1/organizations/{org}/integrations/{id}": {
+      parameters: [organizationParameter, projectParameter],
+      patch: operation("Enable or disable integration", IntegrationPatch),
+    },
+    "/v1/organizations/{org}/integrations/{id}/events": {
+      parameters: [organizationParameter, projectParameter],
+      post: operation(
+        "Durably accept validated metadata and checkpoint",
+        IngestionBatch,
+      ),
+    },
+    "/v1/organizations/{org}/ingestion/jobs": {
+      parameters: [organizationParameter],
+      get: operation(
+        "Inspect latest 100 ingestion jobs without payloads or credentials",
+      ),
+    },
+    "/v1/organizations/{org}/ingestion/jobs/{id}/replay": {
+      parameters: [organizationParameter, projectParameter],
+      post: operation("Audit and replay a failed ingestion job"),
     },
     "/v1/organizations/{org}/audit": {
       parameters: [organizationParameter],

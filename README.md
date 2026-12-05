@@ -2,9 +2,9 @@
 
 A self-hosted engineering intelligence platform for trustworthy delivery, review, quality and business insights.
 
-**Status: runnable M1 foundation implemented; full MVP still in progress.** Authentication, organization/project/team management, audit logging, explicit TypeORM migrations and encrypted backup/restore are implemented. Delivery integrations, metrics and AI reports are not yet implemented. Orbit history remains unverified.
+**Status: runnable M1 foundation and M2 ingestion framework implemented; full MVP still in progress.** Authentication, organization/project/team management, audit logging, explicit TypeORM migrations and encrypted backup/restore are implemented. Durable event ingestion, synthetic connections and processing/replay controls are implemented. Live provider integrations, metrics and AI reports are not yet implemented. Orbit history remains unverified.
 
-See [run instructions](docs/implementation/local-development.md) and [validation evidence](docs/implementation/m1-evidence.md). M0–M8 together deliver the MVP.
+See [run instructions](docs/implementation/local-development.md) and [foundation evidence](docs/implementation/m1-evidence.md), [ingestion operations](docs/implementation/m2-operations.md) and [ingestion evidence](docs/implementation/m2-evidence.md). M0–M8 together deliver the MVP.
 
 The selected stack is TypeScript, NestJS, React/Vite, PostgreSQL and **TypeORM**. Better Auth handles authentication; BullMQ/Redis handle asynchronous ingestion. Docker Compose is the deployment target. Resolved versions are pinned in pnpm-lock.yaml; PostgreSQL integration tests and production builds run locally.
 
@@ -24,7 +24,7 @@ The original specification's Drizzle recommendation is superseded by the user's 
 
 ## Development
 
-Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Introduce application packages only when they contain working functionality. The repository now contains apps/api, apps/web, packages/contracts and packages/database.
+Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Introduce application packages only when they contain working functionality. The repository now contains API, web and worker applications plus contracts, database, integration SDK and ingestion packages.
 
 Run `python3 scripts/check_docs.py` to check local Markdown file links. This checks repository documentation only; it does not establish application acceptance.
 

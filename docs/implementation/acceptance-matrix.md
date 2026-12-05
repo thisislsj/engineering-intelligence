@@ -1,6 +1,6 @@
 # MVP verification matrix
 
-M1 has partial implementation and local verification; see [M1 evidence](m1-evidence.md). No end-to-end MVP acceptance is claimed. This table maps the supplied AC-01–AC-20 to required evidence. Record commands, commit, environment and results when implemented. See [original acceptance text](mvp.md).
+M1 and M2 have implementation and local verification; see [M1 evidence](m1-evidence.md) and [M2 evidence](m2-evidence.md). No end-to-end MVP acceptance is claimed. This table maps the supplied AC-01–AC-20 to required evidence. Record commands, commit, environment and results when implemented. See [original acceptance text](mvp.md).
 
 | Criterion | Milestone | Required evidence |
 | --- | --- | --- |

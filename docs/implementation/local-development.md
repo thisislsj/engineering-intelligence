@@ -1,6 +1,6 @@
 # Run the foundation
 
-This release implements organization/project/team setup and session authentication. Delivery integrations, metrics and reports are subsequent milestones. Do not interpret an empty dashboard as collected engineering data.
+This release implements organization/project/team setup and session authentication. It also includes the durable ingestion framework; see [ingestion operations](m2-operations.md). Live provider integrations, metrics and reports are subsequent milestones. Do not interpret an empty dashboard as collected engineering data.
 
 ## Docker Compose
 
@@ -55,11 +55,12 @@ For a disposable synthetic demo, use a fresh database, migrate it, set `ALLOW_DE
 pnpm build
 pnpm typecheck
 pnpm format:check
-TEST_DATABASE_URL='postgresql://TEST_ADMIN@localhost:5432/postgres' pnpm test:integration
+TEST_DATABASE_URL='postgresql://TEST_ADMIN@localhost:5432/postgres' \
+TEST_REDIS_URL='redis://localhost:6379' pnpm test:integration
 python3 scripts/check_docs.py
 ```
 
-Tests require an isolated PostgreSQL server and compatible `pg_dump`/`pg_restore` binaries on PATH. The test account needs CREATE DATABASE and CREATE ROLE. Tests create unique disposable databases/roles and remove only those resources. Plain `pnpm test` skips DB integration when TEST_DATABASE_URL is absent; CI uses the mandatory integration command so missing configuration fails.
+Tests require isolated PostgreSQL and Redis servers and compatible `pg_dump`/`pg_restore` binaries on PATH. The test account needs CREATE DATABASE and CREATE ROLE. Tests create unique disposable databases/roles and remove only those resources. Plain `pnpm test` skips DB integration when TEST_DATABASE_URL is absent; CI uses the mandatory integration command so missing configuration fails.
 
 ## Encrypted backups and recovery
 

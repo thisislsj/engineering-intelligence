@@ -262,6 +262,120 @@ suite("foundation on real PostgreSQL", () => {
       [user, org],
     );
   });
+  it("authorizes integration management, rejects disabled ingestion and hides source payloads", async () => {
+    const response = await request(
+      `/v1/organizations/${org}/integrations`,
+      "POST",
+      { name: "Synthetic import", provider: "synthetic", projectId: project },
+    );
+    expect(response.status).toBe(201);
+    const connection = (await response.json()).id;
+    const foreign = randomUUID();
+    expect(
+      (await request(`/v1/organizations/${foreign}/integrations`)).status,
+    ).toBe(404);
+    expect(
+      (
+        await request(`/v1/organizations/${org}/integrations`, "POST", {
+          name: "Wrong project",
+          provider: "synthetic",
+          projectId: foreign,
+        })
+      ).status,
+    ).toBe(404);
+    const batch = JSON.parse(
+      await readFile("examples/synthetic-event-batch.json", "utf8"),
+    );
+    const disabled = await request(
+      `/v1/organizations/${org}/integrations/${connection}`,
+      "PATCH",
+      { enabled: false },
+    );
+    expect(disabled.status).toBe(200);
+    expect(await disabled.json()).toEqual({ id: connection, enabled: false });
+    expect(
+      (
+        await request(
+          `/v1/organizations/${org}/integrations/${connection}/events`,
+          "POST",
+          batch,
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await request(
+          `/v1/organizations/${org}/integrations/${foreign}`,
+          "PATCH",
+          { enabled: false },
+        )
+      ).status,
+    ).toBe(404);
+    await request(
+      `/v1/organizations/${org}/integrations/${connection}`,
+      "PATCH",
+      { enabled: true },
+    );
+    const accepted = await request(
+      `/v1/organizations/${org}/integrations/${connection}/events`,
+      "POST",
+      batch,
+    );
+    expect(accepted.status).toBe(201);
+    expect((await accepted.json()).accepted).toBe(1);
+    expect(
+      (
+        await (
+          await request(
+            `/v1/organizations/${org}/integrations/${connection}/events`,
+            "POST",
+            batch,
+          )
+        ).json()
+      ).duplicates,
+    ).toBe(1);
+    const jobs = await (
+      await request(`/v1/organizations/${org}/ingestion/jobs`)
+    ).json();
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).not.toHaveProperty("payload");
+    expect(jobs[0]).not.toHaveProperty("credential_ciphertext");
+    expect(
+      (
+        await request(
+          `/v1/organizations/${foreign}/ingestion/jobs/${jobs[0].id}/replay`,
+          "POST",
+        )
+      ).status,
+    ).toBe(404);
+    await runtime.db.query(
+      "UPDATE memberships SET role='engineer' WHERE user_id=$1 AND organization_id=$2",
+      [user, org],
+    );
+    expect(
+      (await request(`/v1/organizations/${org}/integrations`)).status,
+    ).toBe(403);
+    expect(
+      (await request(`/v1/organizations/${org}/ingestion/jobs`)).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(
+          `/v1/organizations/${org}/integrations/${connection}/events`,
+          "POST",
+          batch,
+        )
+      ).status,
+    ).toBe(403);
+    await runtime.db.query(
+      "UPDATE memberships SET role='owner' WHERE user_id=$1 AND organization_id=$2",
+      [user, org],
+    );
+    const contract = await (await request("/openapi.json")).json();
+    expect(contract.paths).toHaveProperty(
+      "/v1/organizations/{org}/integrations/{id}/events",
+    );
+  });
   it("archives projects and keeps audit history", async () => {
     const response = await request(
       `/v1/organizations/${org}/projects/${project}`,
@@ -307,6 +421,18 @@ suite("foundation on real PostgreSQL", () => {
             "SELECT id,name,status FROM projects ORDER BY id",
           ),
         );
+        for (const table of [
+          "integrations",
+          "source_events",
+          "outbox",
+          "sync_runs",
+        ]) {
+          expect(
+            await restored.query(`SELECT * FROM ${table} ORDER BY id`),
+          ).toEqual(
+            await runtime.db.query(`SELECT * FROM ${table} ORDER BY id`),
+          );
+        }
         expect(await restored.query("SELECT count(*) FROM audit_logs")).toEqual(
           await runtime.db.query("SELECT count(*) FROM audit_logs"),
         );

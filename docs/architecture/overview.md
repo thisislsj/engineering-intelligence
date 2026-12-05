@@ -1,6 +1,6 @@
 # Architecture
 
-Status: adopted design, not implemented. Date: 2026-12-04.
+Status: adopted target design, with M1/M2 implemented. Updated: 2026-12-05. ADR-015 and ADR-016 document the smaller initial UI/tooling and canonical-storage choices.
 
 Use a TypeScript modular monolith with API, browser and background-worker entry points. PostgreSQL owns durable state. Redis/BullMQ transport jobs; losing Redis must not lose accepted source events. Start self-hosted with one organization per installation while enforcing organization boundaries in the schema and authorization layer.
 
@@ -34,4 +34,4 @@ No credentials reach the browser. Domain services accept an authorized context, 
 
 TypeORM is supported by [NestJS's database integration](https://docs.nestjs.com/techniques/database). Use separate explicit entity/migration lists for compiled runtime and development, disable `synchronize` and run deployment migrations once before app startup, following [TypeORM migration setup](https://typeorm.io/docs/migrations/setup/). Runtime roles cannot perform DDL. Pin and test exact versions in M1.
 
-Better Auth supports [a PostgreSQL pool](https://better-auth.com/docs/adapters/postgresql). Keep authentication tables logically separate with configured names. Generate its schema for the pinned configuration, review it and wrap the SQL in a TypeORM migration. Do not run competing auth migrations on production startup. This integration design still needs the M1 authentication smoke test.
+Better Auth supports [a PostgreSQL pool](https://better-auth.com/docs/adapters/postgresql). Keep authentication tables logically separate with configured names. Generate its schema for the pinned configuration, review it and wrap the SQL in a TypeORM migration. Do not run competing auth migrations on production startup. The M1 local authentication and schema smoke tests pass; see the milestone evidence.

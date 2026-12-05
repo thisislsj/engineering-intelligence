@@ -22,6 +22,7 @@ import { NestFactory } from "@nestjs/core";
 import express, { type Request } from "express";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { ZodError } from "zod";
+import { acceptBatch, replayFailure, IngestionError } from "@ei/ingestion";
 import {
   createDataSource,
   OrganizationEntity,
@@ -37,6 +38,8 @@ import {
   ProjectInput,
   ProjectPatch,
   TeamInput,
+  IntegrationInput,
+  IntegrationPatch,
 } from "@ei/contracts";
 import { createAuth } from "./auth.js";
 import type { Config } from "./config.js";
@@ -51,16 +54,22 @@ class ErrorFilter implements ExceptionFilter {
     const status =
       error instanceof HttpException
         ? error.getStatus()
-        : error instanceof ZodError
-          ? 400
-          : 500;
+        : error instanceof IngestionError
+          ? error.code.includes("CONFLICT")
+            ? 409
+            : 404
+          : error instanceof ZodError
+            ? 400
+            : 500;
     response.status(status).json({
       message:
-        error instanceof ZodError
-          ? "Invalid request"
-          : error instanceof HttpException
-            ? error.message
-            : "An unexpected error occurred",
+        error instanceof IngestionError
+          ? error.code
+          : error instanceof ZodError
+            ? "Invalid request"
+            : error instanceof HttpException
+              ? error.message
+              : "An unexpected error occurred",
       ...(error instanceof ZodError
         ? {
             issues: error.issues.map((i) => ({
@@ -252,6 +261,104 @@ class ApiController {
       });
       return team;
     });
+  }
+  @Get("organizations/:org/integrations") async integrations(
+    @Req() req: SessionRequest,
+    @Param("org") org: string,
+  ) {
+    await this.access(req.userId, org, true);
+    return this.db.query(
+      `SELECT i.id,i.name,i.provider,i.project_id AS "projectId",i.enabled,i.capabilities,i.created_at AS "createdAt",(SELECT count(*)::int FROM source_events e WHERE e.organization_id=i.organization_id AND e.integration_id=i.id) AS "eventCount",(SELECT count(*)::int FROM canonical_records c WHERE c.organization_id=i.organization_id AND c.integration_id=i.id) AS "recordCount",(SELECT max(created_at) FROM sync_runs s WHERE s.organization_id=i.organization_id AND s.integration_id=i.id) AS "lastSyncAt" FROM integrations i WHERE i.organization_id=$1 ORDER BY i.created_at DESC`,
+      [org],
+    );
+  }
+  @Post("organizations/:org/integrations") async createIntegration(
+    @Req() req: SessionRequest,
+    @Param("org") org: string,
+    @Body() body: unknown,
+  ) {
+    await this.access(req.userId, org, true);
+    const input = IntegrationInput.parse(body);
+    const project = await this.db
+      .getRepository(ProjectEntity)
+      .findOneBy({ organizationId: org, id: input.projectId });
+    if (!project) throw new NotFoundException("Project not found");
+    return this.db.transaction(async (m) => {
+      const [integration] = await m.query(
+        'INSERT INTO integrations(organization_id,project_id,provider,name,capabilities) VALUES($1,$2,$3,$4,$5) RETURNING id,name,provider,project_id AS "projectId",enabled',
+        [
+          org,
+          input.projectId,
+          input.provider,
+          input.name,
+          {
+            metadata: "supported",
+            externalSync: "unsupported",
+            statusHistory: "unknown",
+          },
+        ],
+      );
+      await m.save(AuditEntity, {
+        organizationId: org,
+        actorId: req.userId,
+        action: "integration.create",
+        resourceId: integration.id,
+      });
+      return integration;
+    });
+  }
+  @Patch("organizations/:org/integrations/:id") async configureIntegration(
+    @Req() req: SessionRequest,
+    @Param("org") org: string,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.access(req.userId, org, true);
+    Id.parse(id);
+    const input = IntegrationPatch.parse(body);
+    return this.db.transaction(async (m) => {
+      const rows = await m.query(
+        "WITH updated AS (UPDATE integrations SET enabled=$3 WHERE organization_id=$1 AND id=$2 RETURNING id,enabled) SELECT * FROM updated",
+        [org, id, input.enabled],
+      );
+      if (!rows.length) throw new NotFoundException("Integration not found");
+      await m.save(AuditEntity, {
+        organizationId: org,
+        actorId: req.userId,
+        action: input.enabled ? "integration.enable" : "integration.disable",
+        resourceId: id,
+      });
+      return rows[0];
+    });
+  }
+  @Post("organizations/:org/integrations/:id/events") async ingest(
+    @Req() req: SessionRequest,
+    @Param("org") org: string,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.access(req.userId, org, true);
+    Id.parse(id);
+    return acceptBatch(this.db, org, id, body);
+  }
+  @Get("organizations/:org/ingestion/jobs") async jobs(
+    @Req() req: SessionRequest,
+    @Param("org") org: string,
+  ) {
+    await this.access(req.userId, org, true);
+    return this.db.query(
+      'SELECT o.id,o.state,o.attempts,o.last_error_code AS "errorCode",o.created_at AS "createdAt",i.name AS "integrationName" FROM outbox o JOIN source_events e ON e.organization_id=o.organization_id AND e.id=o.event_id JOIN integrations i ON i.organization_id=e.organization_id AND i.id=e.integration_id WHERE o.organization_id=$1 ORDER BY o.created_at DESC LIMIT 100',
+      [org],
+    );
+  }
+  @Post("organizations/:org/ingestion/jobs/:id/replay") async replay(
+    @Req() req: SessionRequest,
+    @Param("org") org: string,
+    @Param("id") id: string,
+  ) {
+    await this.access(req.userId, org, true);
+    Id.parse(id);
+    return replayFailure(this.db, org, id, req.userId);
   }
   @Get("organizations/:org/audit") async audit(
     @Req() req: SessionRequest,

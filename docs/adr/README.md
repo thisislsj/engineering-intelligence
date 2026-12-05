@@ -19,3 +19,4 @@ Decisions made on 2026-12-04 under the user’s authorization to choose implemen
 | ADR-013 | [Better Auth without Drizzle](013-authentication.md) | Adopted for implementation |
 | ADR-014 | [Scope and licensing direction](014-scope-license.md) | Adopted for implementation |
 | ADR-015 | [Foundation implementation choices](015-foundation-implementation.md) | Adopted for implementation |
+| ADR-016 | [Durable ingestion and replay](016-durable-ingestion.md) | Implemented in M2 |
