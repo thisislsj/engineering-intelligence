@@ -1,0 +1,16 @@
+{
+  "name": "@ei/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ei/database": "workspace:*",
+    "@ei/ingestion": "workspace:*",
+    "@ei/integration-sdk": "workspace:*",
+    "zod": "^4.1.12"
+  }
+}

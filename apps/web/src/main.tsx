@@ -21,34 +21,15 @@ import {
   Search,
   Check,
   Ellipsis,
+  PlugZap,
 } from "lucide-react";
 import type { Organization, Project, Team } from "@ei/contracts";
 import "./style.css";
+import { api, Notice } from "./api.js";
+import { IntegrationsPage } from "./IntegrationsPage.js";
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
-async function api<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    credentials: "include",
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message ?? "Request failed");
-  return data;
-}
-function Notice({ error }: { error: unknown }) {
-  return error ? (
-    <div className="notice" role="alert">
-      {error instanceof Error ? error.message : "Something went wrong"}
-    </div>
-  ) : null;
-}
 function Login() {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
@@ -121,11 +102,13 @@ function Login() {
     </main>
   );
 }
-type Page = "overview" | "projects" | "teams" | "settings" | "audit";
+type Page =
+  "overview" | "projects" | "teams" | "settings" | "audit" | "integrations";
 const nav = [
   ["overview", "Overview", Activity],
   ["projects", "Projects", FolderKanban],
   ["teams", "Teams", Users],
+  ["integrations", "Integrations", PlugZap],
   ["audit", "Audit log", ShieldCheck],
   ["settings", "Settings", Settings],
 ] as const;
@@ -211,7 +194,7 @@ function App() {
             .filter(
               ([id]) =>
                 ["owner", "manager"].includes(org?.role ?? "") ||
-                id !== "teams",
+                !["teams", "integrations"].includes(id),
             )
             .map(([id, label, Icon]) => (
               <button
@@ -332,6 +315,7 @@ function Workspace({
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["projects", org.id] }),
   });
+  if (page === "integrations") return <IntegrationsPage org={org} />;
   if (page === "settings") return <SettingsPage org={org} />;
   if (page === "audit") return <Audit org={org} />;
   const canManage = ["owner", "manager"].includes(org.role);

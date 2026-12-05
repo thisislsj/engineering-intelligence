@@ -1,6 +1,6 @@
 # Incremental implementation plan — M1 through M5
 
-Status: designed, not implemented. Scope follows the supplied milestone sequence. Routine technical choices are authorized; record deviations in ADRs. M1 can begin without waiting for Orbit discovery. A milestone completes only with the listed evidence, not a dashboard screenshot.
+Status: M1 foundation and M2 ingestion implemented with local evidence; M3–M5 remain planned. Docker and external-provider acceptance remain unverified. Scope follows the supplied milestone sequence. Routine technical choices are authorized; record deviations in ADRs. M1 can begin without waiting for Orbit discovery. A milestone completes only with the listed evidence, not a dashboard screenshot.
 
 ## M1 — Application foundation
 

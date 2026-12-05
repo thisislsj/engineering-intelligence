@@ -1,0 +1,21 @@
+{
+  "events": [
+    {
+      "dedupeKey": "synthetic-pr-1-revision-1",
+      "occurredAt": "2026-01-02T12:00:00Z",
+      "record": {
+        "kind": "pull_request",
+        "externalId": "synthetic-pr-1",
+        "updatedAt": "2026-01-02T12:00:00Z",
+        "title": "Synthetic example: improve onboarding",
+        "createdAt": "2026-01-01T09:00:00Z",
+        "readyAt": "2026-01-01T11:00:00Z",
+        "mergedAt": "2026-01-02T12:00:00Z",
+        "authorId": "synthetic-person-1",
+        "isBot": false,
+        "additions": 12,
+        "deletions": 3
+      }
+    }
+  ]
+}
