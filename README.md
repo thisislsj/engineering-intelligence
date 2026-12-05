@@ -2,9 +2,11 @@
 
 A self-hosted engineering intelligence platform for trustworthy delivery, review, quality and business insights.
 
-**Status: project initialized; M0 discovery documented with an unresolved Orbit validation dependency. No runnable application exists yet.** This follows the specification's discovery-first sequence. M1 is the next implementation milestone; M0–M8 together deliver the MVP.
+**Status: runnable M1 foundation implemented; full MVP still in progress.** Authentication, organization/project/team management, audit logging, explicit TypeORM migrations and encrypted backup/restore are implemented. Delivery integrations, metrics and AI reports are not yet implemented. Orbit history remains unverified.
 
-The selected stack is TypeScript, NestJS, React/Vite, PostgreSQL and **TypeORM**. Better Auth handles authentication; BullMQ/Redis handle asynchronous ingestion. Docker Compose is the deployment target. Package versions will be pinned and tested together in M1 rather than claimed compatible during discovery.
+See [run instructions](docs/implementation/local-development.md) and [validation evidence](docs/implementation/m1-evidence.md). M0–M8 together deliver the MVP.
+
+The selected stack is TypeScript, NestJS, React/Vite, PostgreSQL and **TypeORM**. Better Auth handles authentication; BullMQ/Redis handle asynchronous ingestion. Docker Compose is the deployment target. Resolved versions are pinned in pnpm-lock.yaml; PostgreSQL integration tests and production builds run locally.
 
 ## Start here
 
@@ -22,8 +24,8 @@ The original specification's Drizzle recommendation is superseded by the user's 
 
 ## Development
 
-Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Introduce application packages only when they contain working functionality. This repository intentionally has no placeholder application, fabricated deployment commands or empty package graph.
+Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Introduce application packages only when they contain working functionality. The repository now contains apps/api, apps/web, packages/contracts and packages/database.
 
 Run `python3 scripts/check_docs.py` to check local Markdown file links. This checks repository documentation only; it does not establish application acceptance.
 
-Apache-2.0 is the selected licensing direction. A complete license and ownership notice must be added before public distribution; this initialization does not publish or license third-party content.
+Apache-2.0 remains the selected licensing direction. A complete license and ownership notice must be added before public distribution; this initialization does not publish or license third-party content.

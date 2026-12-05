@@ -1,0 +1,27 @@
+{
+  "name": "engineering-intelligence",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "pnpm --filter @ei/api migrate",
+    "bootstrap": "pnpm --filter @ei/api bootstrap",
+    "dev": "pnpm --parallel --filter @ei/api --filter @ei/web dev",
+    "test:integration": "node scripts/require-test-db.mjs && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

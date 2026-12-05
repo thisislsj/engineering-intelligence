@@ -4,4 +4,4 @@ Start with the README, agent instructions, decision log and current milestone pl
 
 Use synthetic fixtures. Schema changes require reviewed TypeORM migrations, not `synchronize`. Define metrics before implementing them and version any changed semantics. Tests must exercise organization isolation, unavailable data and ingestion replay where relevant.
 
-M1 will introduce pinned pnpm workspaces, a lockfile, CI, formatting, types, tests and builds. Until then, use `python3 scripts/check_docs.py` and review documentation diffs. Do not claim application tests passed in a documentation-only repository.
+Use `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm typecheck`, `pnpm format:check` and `TEST_DATABASE_URL=… pnpm test:integration`. Database tests need a disposable PostgreSQL server and compatible PostgreSQL client tools. See docs/implementation/local-development.md. Record actual results and never equate configured CI with a passing remote run.
